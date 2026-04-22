@@ -52,7 +52,7 @@ import {
   CEFSHARP_REJECTION_PATTERN
 } from "./utils/constants";
 import { getLandingSelectionPlan, isGlobalLanding } from "./utils/methods";
-import { SentryFallbackFunction } from "./components/SentryErrorComponent";
+import SentryErrorBoundary from "./components/SentryErrorBoundary";
 // here is set by default user lang as en
 let language = localStorage.getItem("PREFERRED_LANGUAGE");
 
@@ -198,11 +198,7 @@ const App = ({
   }
 
   return (
-    <Sentry.ErrorBoundary
-      fallback={SentryFallbackFunction({
-        componentName: "Call For Presentation App"
-      })}
-    >
+    <SentryErrorBoundary componentName="Call For Presentation App">
       <Router history={history}>
         <SelectionPlanContext.Provider value={selectionPlanCtxValue}>
           <div>
@@ -261,7 +257,7 @@ const App = ({
           </div>
         </SelectionPlanContext.Provider>
       </Router>
-    </Sentry.ErrorBoundary>
+    </SentryErrorBoundary>
   );
 };
 
