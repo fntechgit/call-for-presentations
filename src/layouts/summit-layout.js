@@ -11,10 +11,11 @@
  * limitations under the License.
  * */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, Suspense } from "react";
 import { connect } from "react-redux";
 import T from "i18n-react/dist/i18n-react";
 import { Switch, Route, Redirect } from "react-router-dom";
+import AjaxLoader from "openstack-uicore-foundation/lib/components/ajaxloader";
 import { getAllFromSummit } from "../actions/base-actions";
 import ClockComponent from "../components/clock";
 import { getAllowedLandingSelectionPlanId } from "../utils/methods";
