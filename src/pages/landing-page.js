@@ -20,6 +20,7 @@ import { Exclusive } from 'openstack-uicore-foundation/lib/components'
 import { getAllFromSummit, getSelectionPlanSettings } from '../actions/base-actions';
 import { connect } from 'react-redux'
 import {getCurrentSelectionPlanId} from "../utils/methods";
+import { BACK_URL } from "../utils/constants";
 
 const LandingPage = ({summitSlug, match, summit, isLoggedUser, backUrl, selectionPlansSettings, ...props}) => {
     const selectionPlanIdParam = getCurrentSelectionPlanId(match);
@@ -28,6 +29,11 @@ const LandingPage = ({summitSlug, match, summit, isLoggedUser, backUrl, selectio
     const url = window.location.href;
     const arr = url.split("/");
     const domain = arr[0] + "//" + arr[2];
+    // the IDP only accepts redirect URIs registered on the OAuth2 client (exact match,
+    // query string ignored), so registration returns through /auth/login, which logs
+    // the new user in and sends them back to the page they started from
+    const registerRedirectUri = `${domain}/auth/login?${BACK_URL}=${encodeURIComponent(_backUrl)}`;
+    const registerUrl = `${window.IDP_BASE_URL}/auth/register?client_id=${window.OAUTH2_CLIENT_ID}&redirect_uri=${encodeURIComponent(registerRedirectUri)}`;
 
     useEffect(() => {
         if (!isLoggedUser && summitSlug) {
@@ -128,7 +134,7 @@ const LandingPage = ({summitSlug, match, summit, isLoggedUser, backUrl, selectio
                       </div>
                       <div className="col-md-6 login-box">
                           <div className="submit-subtitle"> {T.translate("landing.or_create_id")}</div>
-                          <a href={`${window.IDP_BASE_URL}/auth/register?client_id=${window.OAUTH2_CLIENT_ID}&redirect_uri=${domain}${_backUrl}`} className="btn btn-default btn-lg" target="_self">
+                          <a href={registerUrl} className="btn btn-default btn-lg" target="_self">
                               {T.translate("landing.sign_up")}
                           </a>
                       </div>
