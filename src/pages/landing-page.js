@@ -20,6 +20,7 @@ import SelectionProcessPage from "./selection-process-page";
 import TracksGuidePage from "./tracks-guide-page";
 import { getAllFromSummit } from "../actions/base-actions";
 import { getCurrentSelectionPlanId } from "../utils/methods";
+import { BACK_URL } from "../utils/constants";
 
 const LandingPage = ({
   summitSlug,
@@ -36,6 +37,15 @@ const LandingPage = ({
   const url = window.location.href;
   const arr = url.split("/");
   const domain = `${arr[0]}//${arr[2]}`;
+  // the IDP only accepts redirect URIs registered on the OAuth2 client (exact match,
+  // query string ignored), so registration returns through /auth/login, which logs
+  // the new user in and sends them back to the page they started from
+  const registerRedirectUri = `${domain}/auth/login?${BACK_URL}=${encodeURIComponent(
+    _backUrl
+  )}`;
+  const registerUrl = `${window.IDP_BASE_URL}/auth/register?client_id=${
+    window.OAUTH2_CLIENT_ID
+  }&redirect_uri=${encodeURIComponent(registerRedirectUri)}`;
 
   useEffect(() => {
     if (!isLoggedUser && summitSlug) {
@@ -159,7 +169,7 @@ const LandingPage = ({
                 {T.translate("landing.or_create_id")}
               </div>
               <a
-                href={`${window.IDP_BASE_URL}/auth/register?client_id=${window.OAUTH2_CLIENT_ID}&redirect_uri=${domain}${_backUrl}`}
+                href={registerUrl}
                 className="btn btn-default btn-lg"
                 target="_self"
               >
