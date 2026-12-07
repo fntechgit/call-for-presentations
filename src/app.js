@@ -49,8 +49,7 @@ import { SelectionPlanContext } from "./components/SelectionPlanContext";
 import {
   SP_LANDING,
   BACK_URL,
-  CEFSHARP_REJECTION_PATTERN,
-  TWO
+  CEFSHARP_REJECTION_PATTERN
 } from "./utils/constants";
 import { getLandingSelectionPlan, isGlobalLanding } from "./utils/methods";
 import { SentryFallbackFunction } from "./components/SentryErrorComponent";
@@ -65,7 +64,7 @@ if (!language) {
 
   // language would be something like es-ES or es_ES
   // However we store our files with format es.json or en.json therefore retrieve only the first 2 digits
-
+  const TWO = 2;
   if (language.length > TWO) {
     language = language.split("-")[0];
     language = language.split("_")[0];
@@ -189,11 +188,11 @@ const App = ({
       // Set tracesSampleRate to 1.0 to capture 100%
       // of transactions for performance monitoring.
       tracesSampleRate: window.SENTRY_TRACE_SAMPLE_RATE,
-      // Set "tracePropagationTargets" to control for which URLs distributed tracing should be enabled
+      // Set 'tracePropagationTargets' to control for which URLs distributed tracing should be enabled
       tracePropagationTargets: ["localhost"],
       // Session Replay
       replaysSessionSampleRate: window.SENTRY_SESSION_SAMPLE_RATE, // This sets the sample rate at 70%. You may want to change it to 100% while in development and then sample at a lower rate in production.
-      replaysOnErrorSampleRate: window.SENTRY_ERROR_SAMPLE_RATE // If you"re not already sampling the entire session, change the sample rate to 100% when sampling sessions where errors occur.
+      replaysOnErrorSampleRate: window.SENTRY_ERROR_SAMPLE_RATE // If you're not already sampling the entire session, change the sample rate to 100% when sampling sessions where errors occur.
     });
     setSentryInitialized(true);
   }
