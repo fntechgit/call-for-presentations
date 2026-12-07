@@ -99,9 +99,7 @@ const talk = { name: "talk.mp4", size: 120 };
 const slides = { name: "slides.pdf", size: 40 };
 const completed = (file) => ({
   path: "upload/abc/",
-  name: `abc_${file.name}`,
-  original_name: file.name,
-  size: file.size
+  name: `abc_${file.name}`
 });
 const data = { media_type: mediaType, media_upload: [] };
 const flush = () => new Promise(setImmediate);
@@ -281,7 +279,7 @@ describe("PresentationUploadsForm leaving the step with uploads running", () => 
     form.onUploadStart("media_upload_5", talk);
     expect(prompt()).toBe("edit_presentation.errors.uploads_in_progress");
 
-    form.onUploadComplete(completed(talk), "media_upload_5", data);
+    form.onUploadComplete(completed(talk), "media_upload_5", data, talk);
     expect(prompt()).toBeUndefined();
   });
 
@@ -290,7 +288,7 @@ describe("PresentationUploadsForm leaving the step with uploads running", () => 
     form.onUploadStart("media_upload_5", talk);
     form.onUploadStart("media_upload_5", slides);
 
-    form.onUploadComplete(completed(slides), "media_upload_5", data);
+    form.onUploadComplete(completed(slides), "media_upload_5", data, slides);
     expect(prompt()).toBe("edit_presentation.errors.uploads_in_progress");
 
     form.handleRemoveFile(talk);
@@ -311,10 +309,10 @@ describe("PresentationUploadsForm leaving the step with uploads running", () => 
     );
     form.onUploadStart("media_upload_5", slides);
 
-    form.onUploadComplete(completed(talk), "media_upload_5", data);
+    form.onUploadComplete(completed(talk), "media_upload_5", data, talk);
     expect(prompt()).toBe("edit_presentation.errors.uploads_in_progress");
 
-    form.onUploadComplete(completed(slides), "media_upload_5", data);
+    form.onUploadComplete(completed(slides), "media_upload_5", data, slides);
     expect(prompt()).toBeUndefined();
   });
 
@@ -344,7 +342,24 @@ describe("PresentationUploadsForm leaving the step with uploads running", () => 
     form.handleRemoveFile(slides);
     expect(prompt()).toBe("edit_presentation.errors.uploads_in_progress");
 
-    form.onUploadComplete(completed(talk), "media_upload_5", data);
+    form.onUploadComplete(completed(talk), "media_upload_5", data, talk);
+    expect(prompt()).toBeUndefined();
+  });
+
+  it("matches the delivered upload by its File when two have the same name and size", () => {
+    const form = mountForm();
+    const first = { name: "talk.mp4", size: 120 };
+    const second = { name: "talk.mp4", size: 120 };
+    form.onUploadStart("media_upload_5", first);
+    form.onUploadStart("media_upload_5", second);
+
+    form.onUploadComplete(completed(second), "media_upload_5", data, second);
+    form.onUploadError(
+      "Server responded with 0 code.",
+      undefined,
+      "media_upload_5",
+      first
+    );
     expect(prompt()).toBeUndefined();
   });
 
@@ -387,11 +402,11 @@ describe("PresentationUploadsForm after a file is saved", () => {
     form.onUploadStart("media_upload_5", talk);
     form.onUploadStart("media_upload_5", slides);
 
-    form.onUploadComplete(completed(slides), "media_upload_5", data);
+    form.onUploadComplete(completed(slides), "media_upload_5", data, slides);
     await flush();
     expect(inputKey(form)).toBe(initialKey);
 
-    form.onUploadComplete(completed(talk), "media_upload_5", data);
+    form.onUploadComplete(completed(talk), "media_upload_5", data, talk);
     await flush();
     expect(inputKey(form)).not.toBe(initialKey);
   });
@@ -448,7 +463,7 @@ describe("PresentationUploadsForm after a file is saved", () => {
       fail(form, talk);
       fail(form, slides);
       form.onUploadStart("media_upload_5", slides);
-      form.onUploadComplete(completed(slides), "media_upload_5", data);
+      form.onUploadComplete(completed(slides), "media_upload_5", data, slides);
       await flush();
       expect(inputKey(form)).toBe(initialKey);
 
@@ -464,7 +479,7 @@ describe("PresentationUploadsForm after a file is saved", () => {
       form.onUploadStart("media_upload_5", video);
 
       fail(form, video);
-      form.onUploadComplete(completed(talk), "media_upload_5", data);
+      form.onUploadComplete(completed(talk), "media_upload_5", data, talk);
       await flush();
       form.handleRemoveFile(slides);
       expect(inputKey(form)).toBe(initialKey);

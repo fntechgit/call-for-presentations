@@ -38,13 +38,6 @@ const getUploadErrorMessage = (error) => {
 
 const isUploadV4Enabled = () => window.FILE_UPLOAD_USE_V4 === "true";
 
-// the complete response echoes the client file name as original_name
-const isSameFile = (body, file) =>
-  !!body &&
-  !!file &&
-  body.original_name === file.name &&
-  body.size === file.size;
-
 class PresentationUploadsForm extends React.Component {
   constructor(props) {
     super(props);
@@ -145,13 +138,12 @@ class PresentationUploadsForm extends React.Component {
     else this.uploads.push({ inputId, file, failed: false });
   }
 
-  // body is the complete response, which echoes the File
-  takeDeliveredUpload(inputId, body) {
-    const running = this.uploads.filter(
-      (u) => u.inputId === inputId && !u.failed
+  // V4 passes the File it reported through onUploadStart, V2 nothing (V2 uploads are not tracked)
+  takeDeliveredUpload(inputId, file) {
+    if (!file) return;
+    this.uploads = this.uploads.filter(
+      (u) => !(u.inputId === inputId && u.file === file)
     );
-    const upload = running.find((u) => isSameFile(body, u.file)) || running[0];
-    if (upload) this.uploads = this.uploads.filter((u) => u !== upload);
   }
 
   markFailedUpload(inputId, file) {
@@ -193,14 +185,14 @@ class PresentationUploadsForm extends React.Component {
     return [];
   }
 
-  onUploadComplete(response, id, data) {
+  onUploadComplete(response, id, data, file) {
     const { entity } = this.state;
 
     // we just upload a file, then we need to figure we need to create it
     let { media_type, media_upload } = data;
 
     if (response) {
-      this.takeDeliveredUpload(id, response);
+      this.takeDeliveredUpload(id, file);
 
       // new media upload
       media_upload = {
