@@ -38,6 +38,10 @@ const getUploadErrorMessage = (error) => {
 
 const isUploadV4Enabled = () => window.FILE_UPLOAD_USE_V4 === "true";
 
+// Dropzone statuses of a V2 file still transferring. a file the server assembles
+// asynchronously (202) stays "uploading" until its status polling finishes
+const V2_ACTIVE_STATUSES = ["added", "queued", "uploading"];
+
 class PresentationUploadsForm extends React.Component {
   constructor(props) {
     super(props);
@@ -57,6 +61,8 @@ class PresentationUploadsForm extends React.Component {
     this.savingUploads = {};
     // inputs whose remount waits for their running or failed uploads
     this.pendingRemounts = new Set();
+    // V2 does not report its uploads, so its Dropzone is read to tell when an input is busy
+    this.v2Dropzones = {};
 
     this.handleRemoveFile = this.handleRemoveFile.bind(this);
     this.onUploadStart = this.onUploadStart.bind(this);
@@ -85,7 +91,8 @@ class PresentationUploadsForm extends React.Component {
   }
 
   onBeforeUnload(ev) {
-    if (!this.hasRunningUploads()) return;
+    // closing the tab also aborts an attachment save still in flight
+    if (!this.hasRunningUploads() && !this.hasPendingSaves()) return;
     // browsers show their own message
     ev.preventDefault();
     ev.returnValue = "";
@@ -122,11 +129,35 @@ class PresentationUploadsForm extends React.Component {
     const upload = this.uploads.find((u) => u.file === file);
     if (upload) this.uploads = this.uploads.filter((u) => u !== upload);
     // it may be the last upload a pending remount was waiting for
-    this.pendingRemounts.forEach((inputId) => this.remountIfIdle(inputId));
+    this.runPendingRemounts();
   }
 
   hasRunningUploads() {
     return this.uploads.some((u) => !u.failed);
+  }
+
+  hasPendingSaves() {
+    return Object.values(this.savingUploads).some((count) => count > 0);
+  }
+
+  getV2DjsConfig(inputId) {
+    const form = this;
+    return {
+      withCredentials: true,
+      // Dropzone calls init with itself. a remount creates a new one, which replaces it
+      init() {
+        form.v2Dropzones[inputId] = this;
+      }
+    };
+  }
+
+  isInputBusy(inputId) {
+    if (this.uploads.some((u) => u.inputId === inputId)) return true;
+    const dropzone = this.v2Dropzones[inputId];
+    return (
+      !!dropzone &&
+      dropzone.files.some((f) => V2_ACTIVE_STATUSES.includes(f.status))
+    );
   }
 
   onUploadStart(inputId, file) {
@@ -163,11 +194,11 @@ class PresentationUploadsForm extends React.Component {
   // V4 keeps a finished row until a saved file has its exact name, and summit-api renames it.
   // V2's Dropzone counts its uploaded files plus value, so a later file hits "Max files reached".
   // remounting the input fixes both. it waits while the input has an upload running, which it
-  // would cancel, or failed, whose error row and Retry it would drop. the last save, cancel or
-  // dismissed error row of the input runs it
+  // would cancel, or a V4 one failed, whose error row and Retry it would drop. the last save,
+  // failure, cancel or dismissed error row of the input runs it
   remountIfIdle(inputId) {
     if (this.unmounted) return;
-    if (this.uploads.some((u) => u.inputId === inputId)) {
+    if (this.isInputBusy(inputId)) {
       this.pendingRemounts.add(inputId);
       return;
     }
@@ -175,6 +206,10 @@ class PresentationUploadsForm extends React.Component {
     this.setState(({ inputKeys }) => ({
       inputKeys: { ...inputKeys, [inputId]: (inputKeys[inputId] || 0) + 1 }
     }));
+  }
+
+  runPendingRemounts() {
+    this.pendingRemounts.forEach((inputId) => this.remountIfIdle(inputId));
   }
 
   getMediaUploadsByType(entity, mediaType) {
@@ -218,6 +253,9 @@ class PresentationUploadsForm extends React.Component {
   onUploadError(error, status, inputId, file) {
     // V4 passes the File that failed, V2 nothing (V2 uploads are not tracked)
     this.markFailedUpload(inputId, file);
+    // a failed V2 file leaves Dropzone's active statuses, so it may be the last one a
+    // pending remount was waiting for. a failed V4 upload keeps its input waiting
+    this.runPendingRemounts();
 
     if (status == ERROR_403) {
       // V2 passes the response body ({detail}), V4 an Error carrying the server message
@@ -376,7 +414,7 @@ class PresentationUploadsForm extends React.Component {
                     }`}
                     {...uploadInputProps}
                     postUrl={`${window.FILE_UPLOAD_API_BASE_URL}/api/v1/files/upload`}
-                    djsConfig={{ withCredentials: true }}
+                    djsConfig={this.getV2DjsConfig(uploadInputProps.id)}
                     parallelChunkUploads
                   />
                 )}

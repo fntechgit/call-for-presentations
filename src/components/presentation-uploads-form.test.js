@@ -220,7 +220,9 @@ describe("PresentationUploadsForm upload input selection", () => {
       expect(input.props.postUrl).toBe(
         "https://files.test/api/v1/files/upload"
       );
-      expect(input.props.djsConfig).toEqual({ withCredentials: true });
+      expect(input.props.djsConfig).toEqual(
+        expect.objectContaining({ withCredentials: true })
+      );
       expect(input.props.parallelChunkUploads).toBe(true);
     }
   );
@@ -327,6 +329,32 @@ describe("PresentationUploadsForm leaving the step with uploads running", () => 
     expect(unload.preventDefault).toHaveBeenCalled();
   });
 
+  it("asks the browser to confirm a tab close while a delivered file's save is pending", async () => {
+    let resolveSave;
+    const form = withState(
+      makeForm({
+        onSaveMU: jest.fn(
+          () =>
+            new Promise((resolve) => {
+              resolveSave = resolve;
+            })
+        )
+      })
+    );
+    form.onUploadStart("media_upload_5", talk);
+    form.onUploadComplete(completed(talk), "media_upload_5", data, talk);
+
+    const pending = { preventDefault: jest.fn() };
+    form.onBeforeUnload(pending);
+    expect(pending.preventDefault).toHaveBeenCalled();
+
+    resolveSave();
+    await flush();
+    const saved = { preventDefault: jest.fn() };
+    form.onBeforeUnload(saved);
+    expect(saved.preventDefault).not.toHaveBeenCalled();
+  });
+
   it("keeps asking for the running file after another one fails and its row is dismissed", () => {
     const form = mountForm();
     form.onUploadStart("media_upload_5", talk);
@@ -411,28 +439,76 @@ describe("PresentationUploadsForm after a file is saved", () => {
     expect(inputKey(form)).not.toBe(initialKey);
   });
 
-  // V2's Dropzone counts its own uploaded files plus value, so without a remount
-  // the second file of a max-2 type is rejected with "Max files reached."
-  it("remounts UploadInputV2 after each save when the flag is off", async () => {
-    window.FILE_UPLOAD_USE_V4 = undefined;
-    const form = withState(
-      makeForm({
-        summit: {},
-        presentation: { getAllowedMediaUploads: () => [mediaType] },
-        onSaveMU: jest.fn(() => Promise.resolve())
-      })
-    );
-    const v2Key = () => findByType(form.render(), "UploadInputV2").key;
-    const firstKey = v2Key();
+  describe("with UploadInputV2 (flag off)", () => {
+    // Dropzone calls the djsConfig init with itself, the same way the wrapper does
+    const setupV2 = () => {
+      window.FILE_UPLOAD_USE_V4 = undefined;
+      const form = withState(
+        makeForm({
+          summit: {},
+          presentation: { getAllowedMediaUploads: () => [mediaType] },
+          onSaveMU: jest.fn(() => Promise.resolve())
+        })
+      );
+      const v2 = () => findByType(form.render(), "UploadInputV2");
+      const dropzone = { files: [] };
+      v2().props.djsConfig.init.call(dropzone);
+      return { form, dropzone, v2Key: () => v2().key };
+    };
 
-    form.onUploadComplete(completed(talk), "media_upload_5", data);
-    await flush();
-    const secondKey = v2Key();
-    expect(secondKey).not.toBe(firstKey);
+    // V2's Dropzone counts its own uploaded files plus value, so without a remount
+    // the second file of a max-2 type is rejected with "Max files reached."
+    it("remounts after each save when its files were picked one at a time", async () => {
+      const { form, dropzone, v2Key } = setupV2();
+      const firstKey = v2Key();
 
-    form.onUploadComplete(completed(slides), "media_upload_5", data);
-    await flush();
-    expect(v2Key()).not.toBe(secondKey);
+      dropzone.files = [{ status: "success" }];
+      form.onUploadComplete(completed(talk), "media_upload_5", data);
+      await flush();
+      const secondKey = v2Key();
+      expect(secondKey).not.toBe(firstKey);
+
+      dropzone.files = [{ status: "success" }];
+      form.onUploadComplete(completed(slides), "media_upload_5", data);
+      await flush();
+      expect(v2Key()).not.toBe(secondKey);
+    });
+
+    // a remount unmounts Dropzone, which aborts the transfers still running
+    it("waits for another file still uploading, then remounts once it is saved", async () => {
+      const { form, dropzone, v2Key } = setupV2();
+      const initialKey = v2Key();
+      const second = { status: "uploading" };
+      dropzone.files = [{ status: "success" }, second];
+
+      form.onUploadComplete(completed(talk), "media_upload_5", data);
+      await flush();
+      expect(v2Key()).toBe(initialKey);
+
+      second.status = "success";
+      form.onUploadComplete(completed(slides), "media_upload_5", data);
+      await flush();
+      expect(v2Key()).not.toBe(initialKey);
+    });
+
+    it("runs the waiting remount when the other file fails", async () => {
+      const { form, dropzone, v2Key } = setupV2();
+      const initialKey = v2Key();
+      const second = { status: "uploading" };
+      dropzone.files = [{ status: "success" }, second];
+
+      form.onUploadComplete(completed(talk), "media_upload_5", data);
+      await flush();
+      expect(v2Key()).toBe(initialKey);
+
+      second.status = "error";
+      form.onUploadError(
+        "Server responded with 0 code.",
+        undefined,
+        "media_upload_5"
+      );
+      expect(v2Key()).not.toBe(initialKey);
+    });
   });
 
   describe("with a failed file in the same input", () => {
