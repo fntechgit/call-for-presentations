@@ -8363,10 +8363,10 @@ open@^8.0.9:
     is-docker "^2.1.1"
     is-wsl "^2.2.0"
 
-openstack-uicore-foundation@5.0.76-beta.1:
-  version "5.0.76-beta.1"
-  resolved "https://registry.yarnpkg.com/openstack-uicore-foundation/-/openstack-uicore-foundation-5.0.76-beta.1.tgz#129d2662d6b050696c51c5b7618dc8f7bf4af656"
-  integrity sha512-hBA0icfwrg3bz9VUQsUfL6qW+J/4vPjNc1I8wSQpwQM2zpi+atVgRbUfb+OjIPbS01UBbZPtjSrXJ4OxITRULA==
+openstack-uicore-foundation@5.0.76:
+  version "5.0.76"
+  resolved "https://registry.yarnpkg.com/openstack-uicore-foundation/-/openstack-uicore-foundation-5.0.76.tgz#04a7b615d1acb897b8acdb1aeded3640ae1e4421"
+  integrity sha512-bcCI9IkcoWet+adMyFmofA/xe78JNiRiIXd/ZHq9X+WZbqy5LNulmiW7H4742jkHIVG7LJwEVu+pTDnHuqKp9g==
   dependencies:
     use-sync-external-store "^1.6.0"
 
