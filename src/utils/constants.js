@@ -8,3 +8,7 @@ export const ERROR_401 = 401;
 export const ERROR_404 = 404;
 export const ERROR_412 = 412;
 export const KILOBYTES_IN_MEGABYTE = 1024;
+// CefSharp-embedded Chromium (e.g. email link scanners like Outlook Safe Links) rejects with this
+// non-Error value when opening emailed links. The Sentry SDK default only covers MethodName:simulateEvent.
+export const CEFSHARP_REJECTION_PATTERN =
+  /^Non-Error promise rejection captured with value: Object Not Found Matching Id:\d+, MethodName:\w+, ParamCount:\d+$/;
