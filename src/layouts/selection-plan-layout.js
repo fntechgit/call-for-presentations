@@ -19,9 +19,13 @@ import { getAllowedSelectionPlan } from "../actions/base-actions";
 import history from "../history";
 
 const PrimaryLayout = React.lazy(() => import("./primary-layout"));
-const AllSelectionPlansPage = React.lazy(() => import("../pages/all-selection-plans-page"));
+const AllSelectionPlansPage = React.lazy(() =>
+  import("../pages/all-selection-plans-page")
+);
 const ProfilePage = React.lazy(() => import("../pages/profile-page"));
-const SelectionProcessPage = React.lazy(() => import("../pages/selection-process-page"));
+const SelectionProcessPage = React.lazy(() =>
+  import("../pages/selection-process-page")
+);
 const TracksGuidePage = React.lazy(() => import("../pages/tracks-guide-page"));
 
 const SelectionPlanLayout = ({ summit, match, ...props }) => {
@@ -36,7 +40,7 @@ const SelectionPlanLayout = ({ summit, match, ...props }) => {
       }
       // update selection plan; its marketing settings are already loaded with the summit ones
       // failures were already reported to the user by the action's error handler
-      props.getAllowedSelectionPlan(selectionPlanId).catch(() => { });
+      props.getAllowedSelectionPlan(selectionPlanId).catch(() => {});
     }
   }, [selectionPlanId]);
 
@@ -48,7 +52,10 @@ const SelectionPlanLayout = ({ summit, match, ...props }) => {
           exact
           path={match.url}
           render={(props) => (
-            <AllSelectionPlansPage {...props} selectionPlanId={selectionPlanId} />
+            <AllSelectionPlansPage
+              {...props}
+              selectionPlanId={selectionPlanId}
+            />
           )}
         />
         <Route
