@@ -17,10 +17,21 @@ function FallbackComponent({ componentName, error, onReload }) {
       </div>
     );
   }
-  return <div>An error has occurred on <b>{componentName}</b> Component</div>;
+  return (
+    <div>
+      An error has occurred on <b>{componentName}</b> Component
+    </div>
+  );
 }
 
 // returns a Sentry.ErrorBoundary fallback render function, which receives the caught error
-export const SentryFallbackFunction = ({ componentName, onReload = () => window.location.reload() }) => ({ error }) => (
-  <FallbackComponent componentName={componentName} error={error} onReload={onReload} />
-);
+export const SentryFallbackFunction =
+  ({ componentName, onReload = () => window.location.reload() }) =>
+  ({ error }) =>
+    (
+      <FallbackComponent
+        componentName={componentName}
+        error={error}
+        onReload={onReload}
+      />
+    );

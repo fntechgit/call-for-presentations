@@ -21,7 +21,9 @@ import ClockComponent from "../components/clock";
 import { getAllowedLandingSelectionPlanId } from "../utils/methods";
 import AllPlansLayout from "./all-plans-layout";
 
-const PlanSelectionPage = React.lazy(() => import("../pages/plan-selection-page"));
+const PlanSelectionPage = React.lazy(() =>
+  import("../pages/plan-selection-page")
+);
 
 const SummitLayout = ({
   summit,
@@ -69,8 +71,9 @@ const SummitLayout = ({
       <Redirect
         exact
         to={{
-          pathname: `/app/${summit.slug}/${spLanding ? `all-plans/${spLanding}/profile` : "all-plans/profile"
-            }`
+          pathname: `/app/${summit.slug}/${
+            spLanding ? `all-plans/${spLanding}/profile` : "all-plans/profile"
+          }`
         }}
       />
     );

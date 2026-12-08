@@ -9,20 +9,30 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
- **/
+ * */
 
-import React, { Suspense, useEffect, useMemo } from 'react'
-import { connect } from 'react-redux';
-import { Redirect, Route, Switch } from 'react-router-dom';
+import React, { Suspense, useEffect, useMemo } from "react";
+import { connect } from "react-redux";
+import { Redirect, Route, Switch } from "react-router-dom";
 import AjaxLoader from "openstack-uicore-foundation/lib/components/ajaxloader";
-import { getPresentation, resetPresentation } from '../actions/presentation-actions'
-import Presentation from '../model/presentation'
-import PresentationEditGate from '../components/presentation-edit-gate'
+import {
+  getPresentation,
+  resetPresentation
+} from "../actions/presentation-actions";
+import Presentation from "../model/presentation";
+// eslint-disable-next-line import/no-named-as-default
+import PresentationEditGate from "../components/presentation-edit-gate";
 
-const EditPresentationPage = React.lazy(() => import('../pages/edit-presentation-page'));
-const PreviewPresentationPage = React.lazy(() => import('../pages/preview-presentation-page'));
-const ThankYouPresentationPage = React.lazy(() => import('../pages/thankyou-presentation-page'));
-const EditSpeakerPage = React.lazy(() => import('../pages/edit-speaker-page'));
+const EditPresentationPage = React.lazy(() =>
+  import("../pages/edit-presentation-page")
+);
+const PreviewPresentationPage = React.lazy(() =>
+  import("../pages/preview-presentation-page")
+);
+const ThankYouPresentationPage = React.lazy(() =>
+  import("../pages/thankyou-presentation-page")
+);
+const EditSpeakerPage = React.lazy(() => import("../pages/edit-speaker-page"));
 
 const PresentationLayout = ({
   match,
@@ -47,7 +57,13 @@ const PresentationLayout = ({
   // progressNum onto the redux entity). Identity comparison is sound here: presentation-reducer
   // builds a new entity object on RECEIVE_PRESENTATION and PRESENTATION_UPDATED.
   const presentation = useMemo(() => {
-    const model = new Presentation(entity, summit, selectionPlan, loggedSpeaker, tagGroups);
+    const model = new Presentation(
+      entity,
+      summit,
+      selectionPlan,
+      loggedSpeaker,
+      tagGroups
+    );
     model.updatePresentation(entity, track);
     return model;
   }, [entity, track, selectionPlan, summit, loggedSpeaker, tagGroups]);
@@ -58,8 +74,7 @@ const PresentationLayout = ({
       return;
     }
     // a failed load is already reported to the user by presentationErrorHandler
-    getPresentation(presentation_id).catch(() => {
-    });
+    getPresentation(presentation_id).catch(() => {});
   }, [presentation_id]);
 
   if (loading || (!isNew && !entity.id)) return null;
@@ -68,8 +83,13 @@ const PresentationLayout = ({
     history.push(`/app/${summit.slug}/all-plans/profile`);
   }
 
-  const selectionPlanSettings = selectionPlansSettings && selectionPlansSettings.hasOwnProperty(selectionPlan?.id) ? (selectionPlansSettings[selectionPlan?.id] || {}) : {};
-  const defaultStep = selectionPlanSettings?.CFP_PRESENTATION_EDITION_DEFAULT_TAB || "summary";
+  const selectionPlanSettings =
+    selectionPlansSettings &&
+    selectionPlansSettings.hasOwnProperty(selectionPlan?.id)
+      ? selectionPlansSettings[selectionPlan?.id] || {}
+      : {};
+  const defaultStep =
+    selectionPlanSettings?.CFP_PRESENTATION_EDITION_DEFAULT_TAB || "summary";
 
   return (
     <Suspense fallback={<AjaxLoader show relative size={120} />}>
@@ -78,63 +98,74 @@ const PresentationLayout = ({
           strict
           exact
           path={`${match.url}/preview`}
-          render={(props) => <PreviewPresentationPage {...props} selectionPlan={selectionPlan} />}
+          render={(props) => (
+            <PreviewPresentationPage {...props} selectionPlan={selectionPlan} />
+          )}
         />
-        <Route render={() => (
-          <PresentationEditGate
-            presentation={presentation}
-            isNew={isNew}
-            presentationId={presentation_id}
-            entityId={entity.id}
-            redirectUrl={isNew ? `/app/${summit.slug}/all-plans/${selectionPlan.id}` : `${match.url}/preview`}
-          >
-            <Switch>
-              <Route
-                strict
-                exact
-                path={`${match.url}/speakers/new`}
-                render={
-                  (props) =>
+        <Route
+          render={() => (
+            <PresentationEditGate
+              presentation={presentation}
+              isNew={isNew}
+              presentationId={presentation_id}
+              entityId={entity.id}
+              redirectUrl={
+                isNew
+                  ? `/app/${summit.slug}/all-plans/${selectionPlan.id}`
+                  : `${match.url}/preview`
+              }
+            >
+              <Switch>
+                <Route
+                  strict
+                  exact
+                  path={`${match.url}/speakers/new`}
+                  render={(props) => (
                     <EditSpeakerPage {...props} selectionPlan={selectionPlan} />
-                }
-              />
-              <Route
-                strict
-                exact
-                path={`${match.url}/speakers/:speaker_id(\\d+)`}
-                render={
-                  (props) =>
+                  )}
+                />
+                <Route
+                  strict
+                  exact
+                  path={`${match.url}/speakers/:speaker_id(\\d+)`}
+                  render={(props) => (
                     <EditSpeakerPage {...props} selectionPlan={selectionPlan} />
-                }
-              />
-              <Route
-                strict
-                exact
-                path={`${match.url}/thank-you`}
-                render={
-                  (props) =>
-                    <ThankYouPresentationPage {...props} selectionPlan={selectionPlan} />
-                }
-              />
-              <Route
-                strict
-                exact
-                path={`${match.url}/:step`}
-                render={
-                  props => (
-                    <EditPresentationPage {...props} presentation={presentation} selectionPlan={selectionPlan} />
-                  )
-                }
-              />
-              <Route render={() => (<Redirect to={`${match.url}/${defaultStep}`} />)} />
-            </Switch>
-          </PresentationEditGate>
-        )} />
+                  )}
+                />
+                <Route
+                  strict
+                  exact
+                  path={`${match.url}/thank-you`}
+                  render={(props) => (
+                    <ThankYouPresentationPage
+                      {...props}
+                      selectionPlan={selectionPlan}
+                    />
+                  )}
+                />
+                <Route
+                  strict
+                  exact
+                  path={`${match.url}/:step`}
+                  render={(props) => (
+                    <EditPresentationPage
+                      {...props}
+                      presentation={presentation}
+                      selectionPlan={selectionPlan}
+                    />
+                  )}
+                />
+                <Route
+                  render={() => <Redirect to={`${match.url}/${defaultStep}`} />}
+                />
+              </Switch>
+            </PresentationEditGate>
+          )}
+        />
       </Switch>
     </Suspense>
   );
-
-}
+};
 
 const mapStateToProps = ({ baseState, presentationState }) => ({
   speaker: baseState.speaker,
@@ -144,12 +175,9 @@ const mapStateToProps = ({ baseState, presentationState }) => ({
   selectionPlansSettings: baseState.selectionPlansSettings,
   loggedSpeaker: baseState.speaker,
   ...presentationState
-})
+});
 
-export default connect(
-  mapStateToProps,
-  {
-    getPresentation,
-    resetPresentation
-  }
-)(PresentationLayout)
+export default connect(mapStateToProps, {
+  getPresentation,
+  resetPresentation
+})(PresentationLayout);
