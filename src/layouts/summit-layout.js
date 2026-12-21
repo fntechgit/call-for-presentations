@@ -11,15 +11,19 @@
  * limitations under the License.
  * */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, Suspense } from "react";
 import { connect } from "react-redux";
 import T from "i18n-react/dist/i18n-react";
 import { Switch, Route, Redirect } from "react-router-dom";
+import AjaxLoader from "openstack-uicore-foundation/lib/components/ajaxloader";
 import { getAllFromSummit } from "../actions/base-actions";
-import AllPlansLayout from "./all-plans-layout";
-import PlanSelectionPage from "../pages/plan-selection-page";
 import ClockComponent from "../components/clock";
 import { getAllowedLandingSelectionPlanId } from "../utils/methods";
+import AllPlansLayout from "./all-plans-layout";
+
+const PlanSelectionPage = React.lazy(() =>
+  import("../pages/plan-selection-page")
+);
 
 const SummitLayout = ({
   summit,
@@ -78,32 +82,34 @@ const SummitLayout = ({
   return (
     <>
       <ClockComponent active summit={summit} />
-      <Switch>
-        <Route
-          strict
-          exact
-          path={`${match.url}/select-plan`}
-          component={PlanSelectionPage}
-        />
-        <Route path={`${match.url}/all-plans`} component={AllPlansLayout} />
-        <Route
-          path={`${match.url}/:selection_plan_id(\\d+)/presentations`}
-          render={(props) => (
-            <Redirect
-              to={`/app/${summitSlug}/all-plans/${props.match.params.selection_plan_id}`}
-            />
-          )}
-        />
-        <Route
-          path={`${match.url}/profile`}
-          render={() => (
-            <Redirect to={`/app/${summitSlug}/all-plans/profile`} />
-          )}
-        />
-        <Route
-          render={() => <Redirect to={`/app/${summitSlug}/all-plans`} />}
-        />
-      </Switch>
+      <Suspense fallback={<AjaxLoader show relative size={120} />}>
+        <Switch>
+          <Route
+            strict
+            exact
+            path={`${match.url}/select-plan`}
+            component={PlanSelectionPage}
+          />
+          <Route path={`${match.url}/all-plans`} component={AllPlansLayout} />
+          <Route
+            path={`${match.url}/:selection_plan_id(\\d+)/presentations`}
+            render={(props) => (
+              <Redirect
+                to={`/app/${summitSlug}/all-plans/${props.match.params.selection_plan_id}`}
+              />
+            )}
+          />
+          <Route
+            path={`${match.url}/profile`}
+            render={() => (
+              <Redirect to={`/app/${summitSlug}/all-plans/profile`} />
+            )}
+          />
+          <Route
+            render={() => <Redirect to={`/app/${summitSlug}/all-plans`} />}
+          />
+        </Switch>
+      </Suspense>
     </>
   );
 };

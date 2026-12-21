@@ -9,46 +9,46 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
- **/
+ * */
 
-import React from 'react'
-import {Switch, Route, Redirect} from 'react-router-dom';
-import LandingPage from "../pages/landing-page";
+import React, { Suspense } from "react";
+import { Switch, Route, Redirect } from "react-router-dom";
 import URI from "urijs";
-import {BACK_URL} from "../utils/constants";
+import AjaxLoader from "openstack-uicore-foundation/lib/components/ajaxloader";
+import { BACK_URL } from "../utils/constants";
 
-const LandingLayout = ({match, ...parentProps}) => {
+const LandingPage = React.lazy(() => import("../pages/landing-page"));
+
+const LandingLayout = ({ match, ...parentProps }) => {
   const summitSlug = match.params.summit_slug;
-  let url = URI(window.location.href);
-  let currentBackUrl = null
-  if(url.hasQuery(BACK_URL))
-        currentBackUrl = url.query(true)[BACK_URL];
+  const url = URI(window.location.href);
+  let currentBackUrl = null;
+  if (url.hasQuery(BACK_URL)) currentBackUrl = url.query(true)[BACK_URL];
 
-  if(currentBackUrl){
-      return (
-          <Route render={ props => {
-              return <Redirect to={currentBackUrl} />
-          }} />
-      )
+  if (currentBackUrl) {
+    return <Route render={(props) => <Redirect to={currentBackUrl} />} />;
   }
 
   return (
-    <>
+    <Suspense fallback={<AjaxLoader show relative size={120} />}>
       <Switch>
         <Route
           strict
           exact
           path={`${match.url}/all-plans/:selection_plan_id`}
-          render={props => (<LandingPage summitSlug={summitSlug} {...parentProps} {...props} />)}
+          render={(props) => (
+            <LandingPage summitSlug={summitSlug} {...parentProps} {...props} />
+          )}
         />
         <Route
           path={match.url}
-          render={props => (<LandingPage summitSlug={summitSlug} {...parentProps} {...props} />)}
+          render={(props) => (
+            <LandingPage summitSlug={summitSlug} {...parentProps} {...props} />
+          )}
         />
       </Switch>
-    </>
+    </Suspense>
   );
-
-}
+};
 
 export default LandingLayout;
