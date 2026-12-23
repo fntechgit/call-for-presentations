@@ -14,6 +14,7 @@
 import moment from "moment-timezone";
 import URI from "urijs";
 import validator from "validator";
+import merge from "lodash/merge";
 import {
   getAccessToken,
   initLogOut
@@ -358,3 +359,24 @@ export const isGlobalLanding = (path) => {
 
   return !!regexMatch;
 };
+
+const loadTexts = (path) => {
+  try {
+    return require(`../i18n/${path}.json`);
+  } catch (e) {
+    return {};
+  }
+};
+
+// english is the base layer so keys missing from a translation still show in
+// english. On top go the tenant's english overrides, then the language texts,
+// then the tenant's overrides for that language
+// (i18n/multitenant/<tenant>/<lang>.json); missing files are skipped.
+export const getAppTexts = (language, appClientName) =>
+  merge(
+    {},
+    require("../i18n/en.json"),
+    loadTexts(`multitenant/${appClientName}/en`),
+    loadTexts(language),
+    loadTexts(`multitenant/${appClientName}/${language}`)
+  );

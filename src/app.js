@@ -51,7 +51,11 @@ import {
   BACK_URL,
   CEFSHARP_REJECTION_PATTERN
 } from "./utils/constants";
-import { getLandingSelectionPlan, isGlobalLanding } from "./utils/methods";
+import {
+  getAppTexts,
+  getLandingSelectionPlan,
+  isGlobalLanding
+} from "./utils/methods";
 import { SentryFallbackFunction } from "./components/SentryErrorComponent";
 // here is set by default user lang as en
 let language = localStorage.getItem("PREFERRED_LANGUAGE");
@@ -73,15 +77,7 @@ if (!language) {
 
 const appClientName = process.env.APP_CLIENT_NAME;
 
-try {
-  const i18nGlobalResources = require(`./i18n/${language}.json`);
-  // specific tenant resources - here goes everything we want to overwrite
-  const tenantResources = require(`./i18n/multitenant/${appClientName}/${language}.json`);
-  const mergedResources = merge(i18nGlobalResources, tenantResources);
-  setAppTexts(mergedResources);
-} catch (e) {
-  setAppTexts(require("./i18n/en.json"));
-}
+setAppTexts(getAppTexts(language, appClientName));
 
 // move all env var to global scope so ui core has access to this
 

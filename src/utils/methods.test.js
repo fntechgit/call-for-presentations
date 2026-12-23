@@ -12,6 +12,7 @@
  * */
 
 import {
+  getAppTexts,
   getAllowedLandingSelectionPlanId,
   getCurrentSelectionPlanId,
   getSubmissionsPath
@@ -162,5 +163,60 @@ describe("getCurrentSelectionPlanId", () => {
     visit(path);
 
     expect(getCurrentSelectionPlanId()).toBe(0);
+  });
+});
+
+describe("getAppTexts", () => {
+  it("applies the tenant overrides on top of the language texts", () => {
+    const texts = getAppTexts("en", "openstack");
+
+    expect(texts.presentations.submission_plan).toBe("CFP Submission Period");
+    expect(texts.landing.call_for_presentations).toBe("Call for Presentations");
+  });
+
+  it("loads the language when the tenant has no override file for it", () => {
+    const texts = getAppTexts("zh", "openstack");
+
+    expect(texts.landing.call_for_presentations).toBe("征集演讲");
+  });
+
+  it("shows english for keys missing from the language texts", () => {
+    const zh = require("../i18n/zh.json");
+    expect(zh.presentations.no_presentations).toBeUndefined();
+
+    const texts = getAppTexts("zh", "unknown-tenant");
+
+    expect(texts.presentations.no_presentations).toBe(
+      "No {presentations} submitted."
+    );
+    expect(texts.landing.call_for_presentations).toBe("征集演讲");
+  });
+
+  it("loads the language when the tenant has no override folder", () => {
+    const texts = getAppTexts("en", "unknown-tenant");
+
+    expect(texts.presentations.submission_plan).toBe("Submission Plan");
+  });
+
+  it("falls back to english for an unsupported language", () => {
+    const texts = getAppTexts("xx", "unknown-tenant");
+
+    expect(texts.landing.call_for_presentations).toBe("Call for Presentations");
+    expect(texts.presentations.submission_plan).toBe("Submission Plan");
+  });
+
+  it("keeps the tenant english overrides when falling back to english", () => {
+    const texts = getAppTexts("es", "openstack");
+
+    expect(texts.landing.call_for_presentations).toBe("Call for Presentations");
+    expect(texts.presentations.submission_plan).toBe("CFP Submission Period");
+  });
+
+  it("does not modify the base language texts", () => {
+    getAppTexts("en", "openstack");
+
+    expect(require("../i18n/en.json").presentations.submission_plan).toBe(
+      "Submission Plan"
+    );
   });
 });
